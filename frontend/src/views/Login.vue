@@ -41,11 +41,18 @@ async function submit() {
   try {
     const res = await authApi.login(form.value)
     localStorage.setItem('token', res.data.token)
-    localStorage.setItem('username', res.data.username)
+    localStorage.setItem('username', res.data.user.nickname || res.data.user.username)
+    localStorage.setItem('email', res.data.user.email || '')
+    localStorage.setItem('role', res.data.user.role ?? 0)
     ElMessage.success('登录成功')
     router.push('/')
-  } catch {
-    ElMessage.error('用户名或密码错误')
+  } catch (e) {
+    const msg = e.response?.data?.message || ''
+    if (msg.includes('待审核')) {
+      router.push('/pending')
+    } else {
+      ElMessage.error('用户名或密码错误')
+    }
   } finally {
     loading.value = false
   }

@@ -6,7 +6,8 @@
         <el-menu mode="horizontal" :router="true" :default-active="$route.path" class="nav-menu">
           <el-menu-item index="/">首页</el-menu-item>
           <el-menu-item index="/products">全部商品</el-menu-item>
-          <el-menu-item index="/publish" v-if="isLoggedIn">发布商品</el-menu-item>
+          <el-menu-item index="/publish" v-if="isLoggedIn && role >= 1">发布商品</el-menu-item>
+          <el-menu-item index="/cart" v-if="isLoggedIn">购物车</el-menu-item>
         </el-menu>
         <div class="nav-right">
           <template v-if="isLoggedIn">
@@ -34,10 +35,13 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const isLoggedIn = computed(() => !!localStorage.getItem('token'))
 const username = computed(() => localStorage.getItem('username') || '我的')
+const role = computed(() => parseInt(localStorage.getItem('role') || '0'))
 
 function logout() {
   localStorage.removeItem('token')
   localStorage.removeItem('username')
+  localStorage.removeItem('email')
+  localStorage.removeItem('role')
   router.push('/login')
 }
 </script>

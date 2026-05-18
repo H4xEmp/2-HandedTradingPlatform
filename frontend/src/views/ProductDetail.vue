@@ -26,11 +26,9 @@
               <div class="post-time">发布于 {{ formatDate(product.createdAt) }}</div>
             </div>
           </div>
-          <div class="actions" v-if="product.status === 'AVAILABLE'">
-            <el-button type="primary" size="large" :icon="ChatDotRound" @click="showContact = true">
-              联系卖家
-            </el-button>
-            <el-button size="large" :icon="Star">收藏</el-button>
+          <div class="actions" v-if="product.status === 1">
+            <el-button type="primary" size="large" @click="addToCart">加入购物车</el-button>
+            <el-button size="large" :icon="ChatDotRound" @click="showContact = true">联系卖家</el-button>
           </div>
         </div>
       </el-col>
@@ -55,8 +53,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ChatDotRound, Star } from '@element-plus/icons-vue'
-import { productApi, messageApi } from '../api'
+import { ChatDotRound } from '@element-plus/icons-vue'
+import { productApi, messageApi, cartApi } from '../api'
 
 const route = useRoute()
 const product = ref(null)
@@ -71,6 +69,15 @@ async function fetchDetail() {
     product.value = res.data
   } finally {
     loading.value = false
+  }
+}
+
+async function addToCart() {
+  try {
+    await cartApi.add(product.value.id)
+    ElMessage.success('已加入购物车')
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '请先登录')
   }
 }
 
