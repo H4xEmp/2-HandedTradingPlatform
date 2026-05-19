@@ -5,8 +5,12 @@ import ProductDetail from '../views/ProductDetail.vue'
 import Publish from '../views/Publish.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
+import RegisterMerchant from '../views/RegisterMerchant.vue'
 import UserCenter from '../views/UserCenter.vue'
 import Cart from '../views/Cart.vue'
+import Orders from '../views/Orders.vue'
+import ChatPage from '../views/Chat.vue'
+import Messages from '../views/Messages.vue'
 import Pending from '../views/Pending.vue'
 import AdminLogin from '../views/admin/AdminLogin.vue'
 import AdminLayout from '../views/admin/AdminLayout.vue'
@@ -22,9 +26,13 @@ const routes = [
   { path: '/publish', component: Publish, meta: { requiresAuth: true, requiresRole: 1 } },
   { path: '/login', component: Login },
   { path: '/register', component: Register },
+  { path: '/register-merchant', component: RegisterMerchant },
   { path: '/pending', component: Pending },
   { path: '/user', component: UserCenter, meta: { requiresAuth: true } },
   { path: '/cart', component: Cart, meta: { requiresAuth: true } },
+  { path: '/orders', component: Orders, meta: { requiresAuth: true } },
+  { path: '/chat/:userId', component: ChatPage, meta: { requiresAuth: true } },
+  { path: '/messages', component: Messages, meta: { requiresAuth: true } },
   { path: '/admin/login', component: AdminLogin },
   {
     path: '/admin',

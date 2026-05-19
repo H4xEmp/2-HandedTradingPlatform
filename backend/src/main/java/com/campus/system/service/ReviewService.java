@@ -12,4 +12,7 @@ public interface ReviewService extends IService<Review> {
     List<Review> getProductReviews(Long productId);
 
     List<Review> getUserReviews(Long targetId);
+
+    /** 获取用户作为买家的好评率 */
+    double getBuyerRating(Long userId);
 }

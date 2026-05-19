@@ -39,13 +39,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     @Transactional
-    public Map<String, Object> register(String username, String password, String nickname, String email) {
-        return register(username, password, nickname, email, null);
-    }
+    public Map<String, Object> register(Map<String, Object> params) {
+        String username = (String) params.get("username");
+        String password = (String) params.get("password");
+        String nickname = (String) params.get("nickname");
+        String email = (String) params.get("email");
+        Boolean isMerchant = Boolean.TRUE.equals(params.get("isMerchant"));
 
-    @Override
-    @Transactional
-    public Map<String, Object> register(String username, String password, String nickname, String email, Merchant merchantInfo) {
         long count = count(new LambdaQueryWrapper<User>().eq(User::getUsername, username));
         if (count > 0) {
             throw new BusinessException("用户名已存在");
@@ -54,19 +54,43 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         user.setUsername(username);
         user.setPassword(DigestUtil.md5Hex(password));
-        user.setNickname(nickname);
+        user.setNickname(nickname != null ? nickname : username);
         user.setEmail(email);
-        user.setRole(merchantInfo != null ? 1 : 0);
+        user.setRole(isMerchant ? 1 : 0);
         user.setStatus(2); // 待审核
+
+        // 用户扩展字段
+        user.setName((String) params.get("name"));
+        user.setPhone((String) params.get("phone"));
+        user.setCity((String) params.get("city"));
+        Object genderObj = params.get("gender");
+        if (genderObj != null) {
+            if (genderObj instanceof String) {
+                String gs = (String) genderObj;
+                if ("MALE".equalsIgnoreCase(gs)) user.setGender(1);
+                else if ("FEMALE".equalsIgnoreCase(gs)) user.setGender(2);
+                else user.setGender(0);
+            } else {
+                user.setGender(Integer.valueOf(genderObj.toString()));
+            }
+        }
+        user.setBankAccount((String) params.get("bankAccount"));
+
         save(user);
 
-        if (merchantInfo != null) {
-            merchantInfo.setUserId(user.getId());
-            merchantInfo.setLevelId(1L);
-            merchantInfo.setTotalSales(0);
-            merchantInfo.setRating(BigDecimal.valueOf(5.0));
-            merchantInfo.setAuditStatus(0);
-            merchantMapper.insert(merchantInfo);
+        if (isMerchant) {
+            Merchant merchant = new Merchant();
+            merchant.setUserId(user.getId());
+            merchant.setLevelId(1L);
+            merchant.setTotalSales(0);
+            merchant.setRating(BigDecimal.valueOf(5.0));
+            merchant.setAuditStatus(0);
+            merchant.setRealName((String) params.get("name"));
+            merchant.setPhone((String) params.get("phone"));
+            merchant.setBankAccount((String) params.get("bankAccount"));
+            merchant.setBusinessLicense((String) params.get("licenseUrl"));
+            merchant.setIdCardImage((String) params.get("idCardUrl"));
+            merchantMapper.insert(merchant);
         }
 
         // 初始化钱包

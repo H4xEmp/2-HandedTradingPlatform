@@ -13,6 +13,7 @@ import com.campus.system.mapper.OrderMapper;
 import com.campus.system.entity.CartItem;
 import com.campus.system.service.MerchantService;
 import com.campus.system.service.OrderService;
+import com.campus.system.service.PointsService;
 import com.campus.system.service.ProductService;
 import com.campus.system.service.WalletService;
 import org.springframework.stereotype.Service;
@@ -39,9 +40,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Resource
     private CartMapper cartMapper;
 
+    @Resource
+    private PointsService pointsService;
+
     @Override
     @Transactional
     public List<Order> createOrdersFromCart(Long buyerId, List<Long> cartItemIds) {
+        return (List<Order>) createOrdersFromCart(buyerId, cartItemIds, 0).get("orders");
+    }
+
+    @Override
+    @Transactional
+    public java.util.Map<String, Object> createOrdersFromCart(Long buyerId, List<Long> cartItemIds, int usePoints) {
         List<CartItem> items = cartMapper.selectBatchIds(cartItemIds);
         if (items.isEmpty()) throw new BusinessException("购物车为空");
 
@@ -55,8 +65,30 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             total = total.add(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
         }
 
+        // 处理积分抵扣
+        int discountYuan = 0;
+        if (usePoints > 0) {
+            com.campus.system.entity.Points userPoints = pointsService.getByUserId(buyerId);
+            int maxUsable = Math.min(usePoints, userPoints != null ? userPoints.getBalance() : 0);
+            // 取100的整数倍
+            int usablePoints = (maxUsable / 100) * 100;
+            if (usablePoints > 0) {
+                discountYuan = pointsService.deductPoints(buyerId, usablePoints, null);
+            }
+        }
+
+        // 实际应付金额
+        BigDecimal payable = total.subtract(BigDecimal.valueOf(discountYuan));
+        if (payable.compareTo(BigDecimal.ZERO) < 0) payable = BigDecimal.ZERO;
+
         // 一次性扣款
-        walletService.pay(buyerId, total, null);
+        walletService.pay(buyerId, payable, null);
+
+        // 积分入账：1元=1分（按实付金额）
+        int earnedPoints = payable.intValue();
+        if (earnedPoints > 0) {
+            pointsService.addPoints(buyerId, earnedPoints, 1, "购物奖励");
+        }
 
         // 逐个创建订单（已付款状态）
         List<Order> orders = new java.util.ArrayList<>();
@@ -86,7 +118,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         // 清除已下单的购物车项
         cartMapper.deleteBatchIds(cartItemIds);
-        return orders;
+
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("orders", orders);
+        result.put("discountYuan", discountYuan);
+        result.put("payable", payable);
+        return result;
     }
 
     @Override
@@ -133,6 +170,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         validateOrder(order, buyerId, 0);
 
         walletService.pay(buyerId, order.getTotalAmount(), orderId);
+
+        // 积分入账：1元=1分
+        int earnedPoints = order.getTotalAmount().intValue();
+        if (earnedPoints > 0) {
+            pointsService.addPoints(buyerId, earnedPoints, 1, "购物奖励");
+        }
 
         Order update = new Order();
         update.setId(orderId);

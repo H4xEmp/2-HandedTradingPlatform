@@ -1,5 +1,15 @@
 <template>
   <div>
+    <!-- 搜索框 -->
+    <div class="search-section">
+      <XSearch
+        placeholder="搜索校园二手商品..."
+        :on-search="handleSearch"
+        button-position="right"
+        @select="handleSearchSelect"
+      />
+    </div>
+
     <!-- 轮播横幅 -->
     <el-carousel height="280px" class="banner">
       <el-carousel-item v-for="item in banners" :key="item.title">
@@ -15,7 +25,7 @@
       <h3 class="section-title">商品分类</h3>
       <div class="category-grid">
         <div class="category-item" v-for="cat in categories" :key="cat.name"
-          @click="$router.push({ path: '/products', query: { category: cat.name } })">
+          @click="$router.push({ path: '/products', query: cat.name === '全部' ? {} : { category: cat.name } })">
           <el-icon :size="32"><component :is="cat.icon" /></el-icon>
           <span>{{ cat.name }}</span>
         </div>
@@ -28,9 +38,21 @@
         <h3 class="section-title">最新上架</h3>
         <el-button text type="primary" @click="$router.push('/products')">查看全部 →</el-button>
       </div>
-      <div class="product-grid">
-        <ProductCard v-for="p in latestProducts" :key="p.id" :product="p" />
-      </div>
+      <XWaterfall :cols="4" :gap="16" :row-gap="16" :items="latestProducts" responsive>
+        <template #item="{ item }">
+          <XCard
+            type="product"
+            :title="item.title"
+            :price="'¥' + (item.price?.toFixed(2) || '0.00')"
+            :image="item.images?.split(',')[0] || '/placeholder.jpg'"
+            :label="item.category"
+            :show-description="false"
+            :show-like="false"
+            :fixed-image-ratio="false"
+            @click="$router.push(`/product/${item.id}`)"
+          />
+        </template>
+      </XWaterfall>
       <el-empty v-if="latestProducts.length === 0" description="暂无商品" />
     </div>
   </div>
@@ -38,9 +60,10 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { productApi } from '../api'
-import ProductCard from '../components/ProductCard.vue'
 
+const router = useRouter()
 const latestProducts = ref([])
 
 const banners = [
@@ -50,6 +73,7 @@ const banners = [
 ]
 
 const categories = [
+  { name: '全部', icon: 'Menu' },
   { name: '教材书籍', icon: 'Reading' },
   { name: '电子产品', icon: 'Monitor' },
   { name: '生活用品', icon: 'House' },
@@ -57,6 +81,28 @@ const categories = [
   { name: '服装鞋帽', icon: 'Goods' },
   { name: '其他', icon: 'More' }
 ]
+
+async function handleSearch(value) {
+  try {
+    const res = await productApi.list({ keyword: value, page: 1, size: 6 })
+    return (res.data?.records || []).map(p => ({
+      label: p.title,
+      value: p.id,
+      price: p.price,
+      image: p.images?.split(',')[0]
+    }))
+  } catch {
+    return []
+  }
+}
+
+function handleSearchSelect(item) {
+  if (item.value) {
+    router.push(`/product/${item.value}`)
+  } else {
+    router.push({ path: '/products', query: { keyword: item.label || item } })
+  }
+}
 
 onMounted(async () => {
   try {
@@ -69,6 +115,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.search-section { max-width: 500px; margin: 0 auto 24px; }
 .banner { border-radius: 12px; overflow: hidden; margin-bottom: 32px; }
 .banner-item { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; }
 .banner-item h2 { font-size: 28px; margin-bottom: 8px; }
@@ -80,5 +127,5 @@ onMounted(async () => {
   background: #fff; border-radius: 12px; cursor: pointer; transition: all .2s; color: #409eff; }
 .category-item:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(64,158,255,.2); }
 .category-item span { font-size: 13px; color: #606266; }
-.product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
 </style>

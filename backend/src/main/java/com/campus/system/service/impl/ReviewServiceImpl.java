@@ -29,21 +29,55 @@ public class ReviewServiceImpl extends ServiceImpl<ReviewMapper, Review> impleme
         if (order == null || order.getStatus() != 3) {
             throw new BusinessException("订单未完成，无法评价");
         }
-        if (!order.getBuyerId().equals(review.getReviewerId())) {
-            throw new BusinessException("只有买家可以评价");
+
+        Long reviewerId = review.getReviewerId();
+        boolean isBuyer = order.getBuyerId().equals(reviewerId);
+        boolean isSeller = order.getSellerId().equals(reviewerId);
+
+        if (!isBuyer && !isSeller) {
+            throw new BusinessException("无权评价此订单");
         }
 
-        long count = count(new LambdaQueryWrapper<Review>().eq(Review::getOrderId, review.getOrderId()));
+        // 每个订单每人只能评价一次
+        long count = count(new LambdaQueryWrapper<Review>()
+                .eq(Review::getOrderId, review.getOrderId())
+                .eq(Review::getReviewerId, reviewerId));
         if (count > 0) {
-            throw new BusinessException("该订单已评价");
+            throw new BusinessException("您已评价过此订单");
         }
 
-        review.setTargetId(order.getSellerId());
         review.setProductId(order.getProductId());
+        if (isBuyer) {
+            // 买家评卖家
+            review.setTargetId(order.getSellerId());
+        } else {
+            // 卖家评买家
+            review.setTargetId(order.getBuyerId());
+        }
         save(review);
 
-        // 更新商家综合评分
-        merchantService.updateRating(order.getSellerId());
+        // 更新被评价方的综合评分
+        if (isBuyer) {
+            merchantService.updateRating(order.getSellerId());
+        }
+        // 卖家评买家 → 更新买家好评率
+    }
+
+    @Override
+    public double getBuyerRating(Long userId) {
+        // 查询以该用户为目标的评价（即该用户作为买家的评价）
+        List<Review> reviews = list(new LambdaQueryWrapper<Review>()
+                .eq(Review::getTargetId, userId)
+                .ne(Review::getReviewerId, userId));
+        double total = 0;
+        int count = 0;
+        for (Review r : reviews) {
+            if (r.getRating() != null) {
+                total += r.getRating();
+                count++;
+            }
+        }
+        return count > 0 ? total / count : 0;
     }
 
     @Override

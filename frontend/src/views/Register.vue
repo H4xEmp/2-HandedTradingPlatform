@@ -45,14 +45,14 @@
           </el-form-item>
           <el-form-item label="营业执照" prop="businessLicense">
             <el-upload action="/api/upload/image" :headers="uploadHeaders" :show-file-list="false"
-              accept="image/*" :on-success="res => form.businessLicense = res.data">
+              accept="image/*" :on-success="res => form.businessLicense = res.data" :on-error="() => ElMessage.error('营业执照上传失败')">
               <el-image v-if="form.businessLicense" :src="form.businessLicense" style="width:120px;height:80px;object-fit:cover" />
               <el-button v-else>点击上传</el-button>
             </el-upload>
           </el-form-item>
           <el-form-item label="身份证" prop="idCardImage">
             <el-upload action="/api/upload/image" :headers="uploadHeaders" :show-file-list="false"
-              accept="image/*" :on-success="res => form.idCardImage = res.data">
+              accept="image/*" :on-success="res => form.idCardImage = res.data" :on-error="() => ElMessage.error('身份证上传失败')">
               <el-image v-if="form.idCardImage" :src="form.idCardImage" style="width:120px;height:80px;object-fit:cover" />
               <el-button v-else>点击上传</el-button>
             </el-upload>

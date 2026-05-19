@@ -1,6 +1,7 @@
 package com.campus.system.controller;
 
 import com.campus.system.common.Result;
+import com.campus.system.common.exception.BusinessException;
 import com.campus.system.entity.Wallet;
 import com.campus.system.entity.WalletRecord;
 import com.campus.system.service.WalletService;
@@ -34,10 +35,25 @@ public class WalletController {
         return Result.success();
     }
 
+    /** 管理员给指定用户充值 */
+    @PostMapping("/admin/recharge")
+    public Result<?> adminRecharge(HttpServletRequest request, @RequestBody Map<String, Object> params) {
+        checkAdmin(request);
+        Long targetUserId = Long.valueOf(params.get("userId").toString());
+        BigDecimal amount = new BigDecimal(params.get("amount").toString());
+        walletService.recharge(targetUserId, amount);
+        return Result.success();
+    }
+
     @GetMapping("/records")
     public Result<?> records(HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
         List<WalletRecord> records = walletService.getRecords(userId);
         return Result.success(records);
+    }
+
+    private void checkAdmin(HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 2) throw new BusinessException(403, "无管理员权限");
     }
 }

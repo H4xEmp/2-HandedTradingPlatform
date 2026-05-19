@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.campus.system.entity.Product;
 
+import java.math.BigDecimal;
+
 public interface ProductService extends IService<Product> {
 
     void publish(Product product);
@@ -12,7 +14,8 @@ public interface ProductService extends IService<Product> {
 
     void offShelf(Long productId, Long sellerId);
 
-    IPage<Product> listProducts(int page, int size, String category, String keyword);
+    IPage<Product> listProducts(int page, int size, String category, String keyword,
+                                String sort, BigDecimal minPrice, BigDecimal maxPrice);
 
     IPage<Product> listMyProducts(int page, int size, Long sellerId, Integer status);
 
