@@ -4,24 +4,29 @@
     <el-card class="filter-bar">
       <el-row :gutter="16" align="middle">
         <el-col :span="8">
-          <el-input v-model="filters.keyword" placeholder="搜索商品..." clearable @keyup.enter="search">
-            <template #append><el-button :icon="Search" @click="search" /></template>
-          </el-input>
+          <XSearch
+            :placeholder="'搜索商品...'"
+            :on-search="handleSearch"
+            :show-results="false"
+            @enter="doSearch"
+          />
         </el-col>
         <el-col :span="4">
-          <el-select v-model="filters.category" placeholder="全部分类" clearable @change="search">
+          <el-select v-model="filters.category" placeholder="全部分类" @change="doSearch">
+            <el-option label="全部" value="" />
             <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
           </el-select>
         </el-col>
         <el-col :span="4">
-          <el-select v-model="filters.sort" @change="search">
-            <el-option label="最新发布" value="createdAt" />
+          <el-select v-model="filters.sort" @change="doSearch">
+            <el-option label="最新发布" value="newest" />
             <el-option label="价格最低" value="priceAsc" />
             <el-option label="价格最高" value="priceDesc" />
+            <el-option label="最受欢迎" value="popular" />
           </el-select>
         </el-col>
         <el-col :span="6">
-          <el-slider v-model="priceRange" range :max="5000" :step="50" @change="search" />
+          <el-slider v-model="priceRange" range :max="5000" :step="50" @change="doSearch" />
         </el-col>
         <el-col :span="2">
           <span class="price-label">¥{{ priceRange[0] }}-{{ priceRange[1] }}</span>
@@ -30,8 +35,22 @@
     </el-card>
 
     <!-- 商品列表 -->
-    <div v-loading="loading" class="product-grid">
-      <ProductCard v-for="p in products" :key="p.id" :product="p" />
+    <div v-loading="loading" style="min-height:200px">
+      <XWaterfall :cols="4" :gap="16" :row-gap="16" :items="products" responsive>
+        <template #item="{ item }">
+          <XCard
+            type="product"
+            :title="item.title"
+            :price="'¥' + (item.price?.toFixed(2) || '0.00')"
+            :image="item.images?.split(',')[0] || '/placeholder.jpg'"
+            :label="item.category"
+            :show-description="false"
+            :show-like="false"
+            :fixed-image-ratio="false"
+            @click="$router.push(`/product/${item.id}`)"
+          />
+        </template>
+      </XWaterfall>
     </div>
     <el-empty v-if="!loading && products.length === 0" description="没有找到相关商品" />
 
@@ -46,9 +65,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { Search } from '@element-plus/icons-vue'
 import { productApi } from '../api'
-import ProductCard from '../components/ProductCard.vue'
 
 const route = useRoute()
 const products = ref([])
@@ -57,8 +74,18 @@ const total = ref(0)
 const currentPage = ref(1)
 const pageSize = 12
 const priceRange = ref([0, 5000])
-const filters = ref({ keyword: '', category: route.query.category || '', sort: 'createdAt' })
+const filters = ref({ keyword: route.query.category ? '' : '', category: route.query.category || '', sort: 'newest' })
 const categories = ['教材书籍', '电子产品', '生活用品', '运动器材', '服装鞋帽', '其他']
+
+function doSearch() {
+  currentPage.value = 1
+  fetchProducts()
+}
+
+async function handleSearch(value) {
+  filters.value.keyword = value
+  doSearch()
+}
 
 async function fetchProducts() {
   loading.value = true
@@ -80,13 +107,12 @@ async function fetchProducts() {
   }
 }
 
-function search() { currentPage.value = 1; fetchProducts() }
 onMounted(fetchProducts)
 </script>
 
 <style scoped>
 .filter-bar { margin-bottom: 20px; }
 .price-label { font-size: 12px; color: #606266; white-space: nowrap; }
-.product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; min-height: 200px; }
+
 .pagination { display: flex; justify-content: center; margin-top: 32px; }
 </style>

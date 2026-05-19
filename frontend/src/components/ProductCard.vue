@@ -1,17 +1,17 @@
 <template>
   <el-card class="product-card" @click="$router.push(`/product/${product.id}`)">
     <div class="img-wrap">
-      <img :src="product.imageUrl || '/placeholder.png'" :alt="product.title" />
-      <el-tag class="status-tag" :type="product.status === 'AVAILABLE' ? 'success' : 'info'" size="small">
-        {{ product.status === 'AVAILABLE' ? '在售' : '已售' }}
+      <img :src="product.images?.split(',')[0] || '/placeholder.jpg'" :alt="product.title" />
+      <el-tag class="status-tag" :type="statusTag(product.status).type" size="small">
+        {{ statusTag(product.status).text }}
       </el-tag>
     </div>
     <div class="info">
       <div class="title">{{ product.title }}</div>
-      <div class="price">¥ {{ product.price }}</div>
+      <div class="price">¥ {{ product.price?.toFixed(2) }}</div>
       <div class="meta">
         <span>{{ product.category }}</span>
-        <span>{{ product.sellerName }}</span>
+        <span>{{ product.sellerName || '卖家' }}</span>
       </div>
     </div>
   </el-card>
@@ -19,6 +19,17 @@
 
 <script setup>
 defineProps({ product: Object })
+
+function statusTag(s) {
+  // 后端返回整数：0-下架 1-在售 2-已售罄 3-待审核
+  const map = {
+    0: { type: 'info', text: '已下架' },
+    1: { type: 'success', text: '在售' },
+    2: { type: 'info', text: '已售罄' },
+    3: { type: 'warning', text: '待审核' }
+  }
+  return map[s] || { type: 'info', text: '未知' }
+}
 </script>
 
 <style scoped>

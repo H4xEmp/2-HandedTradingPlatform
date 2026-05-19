@@ -1,6 +1,6 @@
 -- 创建数据库
-CREATE DATABASE IF NOT EXISTS campus_trade DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE campus_trade;
+CREATE DATABASE IF NOT EXISTS `2023011279` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `2023011279`;
 
 -- 用户表
 CREATE TABLE users (
@@ -12,7 +12,7 @@ CREATE TABLE users (
     phone VARCHAR(20),
     email VARCHAR(100),
     role TINYINT NOT NULL DEFAULT 0 COMMENT '0-普通用户 1-商家 2-管理员',
-    status TINYINT NOT NULL DEFAULT 1 COMMENT '0-禁用 1-正常',
+    status TINYINT NOT NULL DEFAULT 2 COMMENT '0-禁用 1-正常 2-待审核',
     name VARCHAR(50) COMMENT '真实姓名',
     city VARCHAR(50),
     gender TINYINT DEFAULT 0 COMMENT '0-未知 1-男 2-女',
@@ -178,6 +178,18 @@ CREATE TABLE reviews (
     FOREIGN KEY (target_id) REFERENCES users(id),
     FOREIGN KEY (product_id) REFERENCES products(id)
 ) COMMENT '评价表';
+
+-- 消息表
+CREATE TABLE messages (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    sender_id BIGINT NOT NULL,
+    receiver_id BIGINT NOT NULL,
+    product_id BIGINT,
+    content VARCHAR(1000) NOT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sender_id) REFERENCES users(id),
+    FOREIGN KEY (receiver_id) REFERENCES users(id)
+) COMMENT '聊天消息表';
 
 -- 初始化商家等级数据（5级费率体系）
 INSERT INTO merchant_levels (level_name, min_score, discount, fee_rate, description) VALUES

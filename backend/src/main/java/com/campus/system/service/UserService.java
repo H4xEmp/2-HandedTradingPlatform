@@ -8,9 +8,7 @@ import java.util.Map;
 
 public interface UserService extends IService<User> {
 
-    Map<String, Object> register(String username, String password, String nickname, String email);
-
-    Map<String, Object> register(String username, String password, String nickname, String email, Merchant merchantInfo);
+    Map<String, Object> register(Map<String, Object> params);
 
     Map<String, Object> login(String username, String password);
 

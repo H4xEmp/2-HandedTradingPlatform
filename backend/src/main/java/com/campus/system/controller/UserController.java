@@ -19,25 +19,15 @@ public class UserController {
 
     @PostMapping("/register")
     public Result<?> register(@RequestBody Map<String, Object> params) {
-        String username = (String) params.get("username");
-        String password = (String) params.get("password");
-        String nickname = (String) params.get("nickname");
-        String email = (String) params.get("email");
-        Boolean isMerchant = Boolean.TRUE.equals(params.get("isMerchant"));
+        Map<String, Object> result = userService.register(params);
+        return Result.success(result);
+    }
 
-        Merchant merchantInfo = null;
-        if (isMerchant) {
-            merchantInfo = new Merchant();
-            merchantInfo.setRealName((String) params.get("realName"));
-            merchantInfo.setPhone((String) params.get("phone"));
-            merchantInfo.setBankAccount((String) params.get("bankAccount"));
-            merchantInfo.setBusinessLicense((String) params.get("businessLicense"));
-            merchantInfo.setIdCardImage((String) params.get("idCardImage"));
-            Object gender = params.get("gender");
-            if (gender != null) merchantInfo.setGender(Integer.valueOf(gender.toString()));
-        }
-
-        Map<String, Object> result = userService.register(username, password, nickname, email, merchantInfo);
+    // 商家注册入口
+    @PostMapping("/register/merchant")
+    public Result<?> registerMerchant(@RequestBody Map<String, Object> params) {
+        params.put("isMerchant", true);
+        Map<String, Object> result = userService.register(params);
         return Result.success(result);
     }
 
@@ -66,5 +56,16 @@ public class UserController {
         Long userId = (Long) request.getAttribute("userId");
         userService.updatePassword(userId, params.get("oldPassword"), params.get("newPassword"));
         return Result.success();
+    }
+
+    /** 获取用户公开信息（昵称），用于聊天显示 */
+    @GetMapping("/user/{id}")
+    public Result<?> getUserById(@PathVariable Long id) {
+        User user = userService.getById(id);
+        if (user == null) return Result.error(404, "用户不存在");
+        Map<String, Object> info = new java.util.HashMap<>();
+        info.put("id", user.getId());
+        info.put("nickname", user.getNickname() != null ? user.getNickname() : user.getUsername());
+        return Result.success(info);
     }
 }

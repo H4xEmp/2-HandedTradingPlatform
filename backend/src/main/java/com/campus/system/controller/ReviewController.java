@@ -35,4 +35,10 @@ public class ReviewController {
         List<Review> reviews = reviewService.getUserReviews(userId);
         return Result.success(reviews);
     }
+
+    @GetMapping("/buyer-rating/{userId}")
+    public Result<?> buyerRating(@PathVariable Long userId) {
+        double rating = reviewService.getBuyerRating(userId);
+        return Result.success(rating);
+    }
 }

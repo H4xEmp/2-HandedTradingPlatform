@@ -3,11 +3,14 @@ package com.campus.system.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campus.system.common.Result;
 import com.campus.system.entity.Product;
+import com.campus.system.entity.User;
 import com.campus.system.service.ProductService;
+import com.campus.system.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/product")
@@ -15,6 +18,9 @@ public class ProductController {
 
     @Resource
     private ProductService productService;
+
+    @Resource
+    private UserService userService;
 
     @PostMapping("/publish")
     public Result<?> publish(HttpServletRequest request, @RequestBody Product product) {
@@ -45,8 +51,11 @@ public class ProductController {
     public Result<?> list(@RequestParam(defaultValue = "1") int page,
                           @RequestParam(defaultValue = "10") int size,
                           @RequestParam(required = false) String category,
-                          @RequestParam(required = false) String keyword) {
-        IPage<Product> result = productService.listProducts(page, size, category, keyword);
+                          @RequestParam(required = false) String keyword,
+                          @RequestParam(required = false) String sort,
+                          @RequestParam(required = false) BigDecimal minPrice,
+                          @RequestParam(required = false) BigDecimal maxPrice) {
+        IPage<Product> result = productService.listProducts(page, size, category, keyword, sort, minPrice, maxPrice);
         return Result.success(result);
     }
 
@@ -61,6 +70,14 @@ public class ProductController {
 
     @GetMapping("/detail/{id}")
     public Result<?> detail(@PathVariable Long id) {
-        return Result.success(productService.getDetail(id));
+        Product product = productService.getDetail(id);
+        // 补充卖家名称
+        if (product.getSellerId() != null) {
+            User seller = userService.getById(product.getSellerId());
+            if (seller != null) {
+                product.setSellerName(seller.getNickname() != null ? seller.getNickname() : seller.getUsername());
+            }
+        }
+        return Result.success(product);
     }
 }

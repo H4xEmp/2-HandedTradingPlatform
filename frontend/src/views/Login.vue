@@ -14,6 +14,7 @@
         </el-form-item>
         <div class="auth-footer">
           还没有账号？<el-link type="primary" @click="$router.push('/register')">立即注册</el-link>
+          &nbsp;|&nbsp; 商家入驻：<el-link type="warning" @click="$router.push('/register-merchant')">商家注册</el-link>
         </div>
       </el-form>
     </el-card>
@@ -51,7 +52,7 @@ async function submit() {
     if (msg.includes('待审核')) {
       router.push('/pending')
     } else {
-      ElMessage.error('用户名或密码错误')
+      ElMessage.error(msg || '用户名或密码错误')
     }
   } finally {
     loading.value = false

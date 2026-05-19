@@ -24,11 +24,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/api/auth/login",
                         "/api/auth/register",
+                        "/api/auth/register/merchant",
+                        "/api/auth/user/**",
                         "/api/product/list",
                         "/api/product/detail/**",
                         "/api/shop/**",
                         "/api/review/product/**",
                         "/api/review/user/**",
+                        "/api/upload/**",
                         "/api/admin/merchant-level/list"
                 );
     }

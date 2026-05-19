@@ -11,6 +11,8 @@ import com.campus.system.service.ProductService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
+
 @Service
 public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> implements ProductService {
 
@@ -18,6 +20,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     public void publish(Product product) {
         product.setStatus(3); // 待审核
         product.setViewCount(0);
+        if (product.getImages() == null || product.getImages().isBlank()) {
+            product.setImages("/placeholder.jpg");
+        }
         save(product);
     }
 
@@ -49,7 +54,8 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
-    public IPage<Product> listProducts(int page, int size, String category, String keyword) {
+    public IPage<Product> listProducts(int page, int size, String category, String keyword,
+                                       String sort, BigDecimal minPrice, BigDecimal maxPrice) {
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Product::getStatus, 1);
         if (StringUtils.hasText(category)) {
@@ -58,7 +64,22 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         if (StringUtils.hasText(keyword)) {
             wrapper.like(Product::getTitle, keyword);
         }
-        wrapper.orderByDesc(Product::getCreateTime);
+        if (minPrice != null) {
+            wrapper.ge(Product::getPrice, minPrice);
+        }
+        if (maxPrice != null) {
+            wrapper.le(Product::getPrice, maxPrice);
+        }
+        // 排序：priceAsc/priceDesc/popular/default
+        if ("priceAsc".equals(sort)) {
+            wrapper.orderByAsc(Product::getPrice);
+        } else if ("priceDesc".equals(sort)) {
+            wrapper.orderByDesc(Product::getPrice);
+        } else if ("popular".equals(sort)) {
+            wrapper.orderByDesc(Product::getViewCount);
+        } else {
+            wrapper.orderByDesc(Product::getCreateTime);
+        }
         return page(new Page<>(page, size), wrapper);
     }
 

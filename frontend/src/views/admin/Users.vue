@@ -35,8 +35,9 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="160">
+          <el-table-column label="操作" width="240">
             <template #default="{ row }">
+              <el-button text type="success" size="small" @click="openRecharge(row)">充值</el-button>
               <el-button text type="warning" size="small" @click="toggleStatus(row)">{{ row.status===1?'禁用':'启用' }}</el-button>
               <el-button text type="danger" size="small" @click="deleteUser(row.id)">删除</el-button>
             </template>
@@ -46,13 +47,27 @@
           v-model:current-page="page" @current-change="fetchAll" layout="prev,pager,next" />
       </el-tab-pane>
     </el-tabs>
+
+    <!-- 充值弹窗 -->
+    <el-dialog v-model="rechargeVisible" title="钱包充值" width="340px">
+      <el-form>
+        <el-form-item label="用户">{{ rechargeUser?.username }}</el-form-item>
+        <el-form-item label="金额">
+          <el-input-number v-model="rechargeAmount" :min="1" :step="10" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="rechargeVisible = false">取消</el-button>
+        <el-button type="primary" :loading="recharging" @click="doAdminRecharge">确认充值</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { adminApi } from '../../api'
+import { adminApi, walletApi } from '../../api'
 
 const tab = ref('pending')
 const pendingUsers = ref([])
@@ -62,6 +77,10 @@ const loadingAll = ref(false)
 const keyword = ref('')
 const page = ref(1)
 const total = ref(0)
+const rechargeVisible = ref(false)
+const rechargeUser = ref(null)
+const rechargeAmount = ref(100)
+const recharging = ref(false)
 
 async function fetchPending() {
   loading.value = true
@@ -94,6 +113,23 @@ async function deleteUser(id) {
   await ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' })
   await adminApi.deleteUser(id)
   users.value = users.value.filter(u => u.id !== id)
+}
+
+function openRecharge(row) {
+  rechargeUser.value = row
+  rechargeAmount.value = 100
+  rechargeVisible.value = true
+}
+
+async function doAdminRecharge() {
+  recharging.value = true
+  try {
+    await walletApi.adminRecharge({ userId: rechargeUser.value.id, amount: rechargeAmount.value })
+    ElMessage.success(`已为 ${rechargeUser.value.username} 充值 ¥${rechargeAmount.value}`)
+    rechargeVisible.value = false
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '充值失败')
+  } finally { recharging.value = false }
 }
 
 watch(tab, t => { if (t === 'pending') fetchPending(); else fetchAll() })

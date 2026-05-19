@@ -24,6 +24,9 @@ public interface OrderService extends IService<Order> {
 
     List<Order> createOrdersFromCart(Long buyerId, List<Long> cartItemIds);
 
+    /** 从购物车下单，支持积分抵扣（返回包含折扣信息的map） */
+    java.util.Map<String, Object> createOrdersFromCart(Long buyerId, List<Long> cartItemIds, int usePoints);
+
     void requestReturn(Long orderId, Long buyerId);
 
     void reviewReturn(Long orderId, Long sellerId, boolean approve);
