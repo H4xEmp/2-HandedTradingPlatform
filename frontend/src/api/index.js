@@ -98,6 +98,8 @@ export const adminApi = {
   rejectProduct: id => api.put(`/admin/product/${id}/reject`),
   // 商家审核
   pendingMerchants: () => api.get('/merchant/admin/pending'),
+  allMerchants: () => api.get('/merchant/admin/all'),
+  setMerchantLevel: (id, levelId) => api.put(`/merchant/admin/${id}/level`, { levelId }),
   approveMerchant: id => api.put(`/merchant/admin/${id}/approve`),
   rejectMerchant: (id, remark) => api.put(`/merchant/admin/${id}/reject`, { remark })
 }

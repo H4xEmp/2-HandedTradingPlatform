@@ -10,6 +10,7 @@
         <el-menu-item index="/admin/users">用户管理</el-menu-item>
         <el-menu-item index="/admin/products">商品审核</el-menu-item>
         <el-menu-item index="/admin/merchants">商家审核</el-menu-item>
+        <el-menu-item index="/admin/merchant-levels">商家等级</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

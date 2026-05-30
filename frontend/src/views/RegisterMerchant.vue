@@ -20,9 +20,6 @@
         <el-form-item label="手机号" prop="phone">
           <el-input v-model="form.phone" placeholder="请输入手机号" />
         </el-form-item>
-        <el-form-item label="银行账号" prop="bankAccount">
-          <el-input v-model="form.bankAccount" placeholder="16位银行卡号" maxlength="16" />
-        </el-form-item>
         <el-form-item label="身份证" prop="idCardUrl">
           <el-upload action="/api/upload/image" :limit="1" list-type="picture-card"
             :file-list="idCardFiles" :on-success="(res, file) => onUpload(res, file, 'idCard')"
@@ -75,7 +72,7 @@ const idCardFiles = ref([])
 const licenseFiles = ref([])
 const form = ref({
   username: '', name: '', gender: 'MALE', phone: '',
-  bankAccount: '', idCardUrl: '', licenseUrl: '',
+  idCardUrl: '', licenseUrl: '',
   password: '', confirmPassword: '', captcha: ''
 })
 
@@ -124,7 +121,6 @@ const rules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   gender: [{ required: true }],
   phone: [{ required: true, pattern: /^1[3-9]\d{9}$/, message: '请输入有效手机号', trigger: 'blur' }],
-  bankAccount: [{ required: true, pattern: /^\d{16}$/, message: '请输入16位银行卡号', trigger: 'blur' }],
   idCardUrl: [{ required: true, message: '请上传身份证', trigger: 'change' }],
   licenseUrl: [{ required: true, message: '请上传营业执照', trigger: 'change' }],
   password: [{ required: true, min: 6, message: '密码至少6位', trigger: 'blur' }],

@@ -45,12 +45,11 @@
           </div>
           <div class="order-actions" v-if="tab === 'buyer'">
             <el-button v-if="order.status === 0" type="success" size="small" @click="payOrder(order.id)">去付款</el-button>
-            <el-button v-if="order.status === 2" type="primary" size="small" @click="confirmReceive(order.id)">确认收货</el-button>
+            <el-button v-if="order.status === 0" type="danger" size="small" @click="cancelOrder(order.id, order.status)">取消订单</el-button>
             <el-button v-if="order.status === 3" type="warning" size="small" @click="requestReturn(order.id)">申请退货</el-button>
-            <el-button v-if="order.status < 2" type="danger" size="small" @click="cancelOrder(order.id)">取消订单</el-button>
+            <el-button v-if="order.status === 3" type="success" size="small" @click="openProductReview(order)">评价商品</el-button>
           </div>
           <div class="order-actions" v-if="tab === 'seller'">
-            <el-button v-if="order.status === 1" type="primary" size="small" @click="shipOrder(order.id)">发货</el-button>
             <el-button v-if="order.status === 3" type="success" size="small" @click="reviewBuyer(order)">评价买家</el-button>
             <el-button v-if="order.status === 5" type="warning" size="small" @click="reviewReturn(order.id, true)">同意退货</el-button>
             <el-button v-if="order.status === 5" type="danger" size="small" @click="reviewReturn(order.id, false)">拒绝退货</el-button>
@@ -63,6 +62,20 @@
         </div>
       </template>
     </div>
+
+    <!-- 评价商品弹窗 -->
+    <el-dialog v-model="showProductReview" title="评价商品" width="380px">
+      <el-form v-if="reviewingOrder">
+        <el-form-item label="评分"><el-rate v-model="productRating" show-score /></el-form-item>
+        <el-form-item label="评价内容">
+          <el-input v-model="productComment" type="textarea" :rows="3" placeholder="描述商品实际情况..." />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showProductReview = false">取消</el-button>
+        <el-button type="primary" @click="submitProductReview">提交评价</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 评价买家弹窗 -->
     <el-dialog v-model="showBuyerReview" title="评价买家" width="380px">
@@ -85,7 +98,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { orderApi, reviewApi, productApi } from '../api'
 
@@ -108,10 +121,10 @@ const statuses = [
   { label: '退款中', value: 5 },
 ]
 
-const statusTexts = ['待付款', '已付款', '已发货', '已完成', '已取消', '退款中']
+const statusTexts = ['待付款', '已付款', '已发货', '已完成', '已取消', '退款中', '已退货']
 function statusText(s) { return statusTexts[s] || '未知' }
 function statusTag(s) {
-  const map = ['info', '', '', 'success', 'info', 'warning']
+  const map = ['info', '', '', 'success', 'info', 'warning', 'info']
   return map[s] || ''
 }
 
@@ -156,24 +169,56 @@ async function confirmReceive(id) {
   fetchOrders()
 }
 
-async function cancelOrder(id) {
-  await ElMessageBox.confirm('确定取消此订单？', '取消订单', { type: 'warning' })
+async function cancelOrder(id, status) {
+  const msg = status === 1 ? '已付款订单取消需商家审核同意后才退款，确定申请取消？' : '确定取消此订单？'
+  await ElMessageBox.confirm(msg, '取消订单', { type: 'warning' })
   await orderApi.cancel(id)
-  ElMessage.success('已取消')
+  ElMessage.success(status === 1 ? '取消申请已提交，等待商家审核' : '已取消')
   fetchOrders()
 }
 
 async function requestReturn(id) {
   await ElMessageBox.confirm('确定申请退货？收货24小时内有效', '申请退货', { type: 'warning' })
-  await orderApi.requestReturn(id)
-  ElMessage.success('退货申请已提交')
-  fetchOrders()
+  try {
+    await orderApi.requestReturn(id)
+    ElMessage.success('退货申请已提交')
+    fetchOrders()
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '申请失败')
+  }
 }
 
 async function reviewReturn(id, approve) {
   await orderApi.reviewReturn(id, approve)
   ElMessage.success(approve ? '已同意退货' : '已拒绝退货')
   fetchOrders()
+}
+
+// 评价商品
+const showProductReview = ref(false)
+const productRating = ref(5)
+const productComment = ref('')
+
+function openProductReview(order) {
+  reviewingOrder.value = order
+  productRating.value = 5
+  productComment.value = ''
+  showProductReview.value = true
+}
+
+async function submitProductReview() {
+  try {
+    await reviewApi.create({
+      orderId: reviewingOrder.value.id,
+      productId: reviewingOrder.value.productId,
+      rating: productRating.value,
+      content: productComment.value
+    })
+    ElMessage.success('评价成功')
+    showProductReview.value = false
+  } catch (e) {
+    ElMessage.error(e.response?.data?.message || '评价失败')
+  }
 }
 
 // 评价买家
@@ -208,6 +253,7 @@ function format(s) {
 }
 
 onMounted(fetchOrders)
+watch(tab, () => { page.value = 1; fetchOrders() })
 </script>
 
 <style scoped>

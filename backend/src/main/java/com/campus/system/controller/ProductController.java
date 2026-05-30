@@ -2,8 +2,10 @@ package com.campus.system.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.campus.system.common.Result;
+import com.campus.system.entity.Merchant;
 import com.campus.system.entity.Product;
 import com.campus.system.entity.User;
+import com.campus.system.service.MerchantService;
 import com.campus.system.service.ProductService;
 import com.campus.system.service.UserService;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +23,9 @@ public class ProductController {
 
     @Resource
     private UserService userService;
+
+    @Resource
+    private MerchantService merchantService;
 
     @PostMapping("/publish")
     public Result<?> publish(HttpServletRequest request, @RequestBody Product product) {
@@ -77,6 +82,8 @@ public class ProductController {
             if (seller != null) {
                 product.setSellerName(seller.getNickname() != null ? seller.getNickname() : seller.getUsername());
             }
+            Merchant merchant = merchantService.getByUserId(product.getSellerId());
+            if (merchant != null) product.setTotalSales(merchant.getTotalSales());
         }
         return Result.success(product);
     }

@@ -40,9 +40,6 @@
           <el-form-item label="手机号" prop="phone">
             <el-input v-model="form.phone" />
           </el-form-item>
-          <el-form-item label="银行账号" prop="bankAccount">
-            <el-input v-model="form.bankAccount" placeholder="16位银行卡号" maxlength="16" />
-          </el-form-item>
           <el-form-item label="营业执照" prop="businessLicense">
             <el-upload action="/api/upload/image" :headers="uploadHeaders" :show-file-list="false"
               accept="image/*" :on-success="res => form.businessLicense = res.data" :on-error="() => ElMessage.error('营业执照上传失败')">
@@ -89,7 +86,7 @@ const isMerchant = ref(false)
 
 const form = ref({
   username: '', nickname: '', email: '', password: '', confirmPassword: '', captcha: '',
-  realName: '', gender: 1, phone: '', bankAccount: '', businessLicense: '', idCardImage: ''
+  realName: '', gender: 1, phone: '', businessLicense: '', idCardImage: ''
 })
 
 const uploadHeaders = computed(() => {
@@ -115,7 +112,6 @@ const rules = computed(() => ({
   ...(isMerchant.value ? {
     realName: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
     phone: [{ required: true, pattern: /^1[3-9]\d{9}$/, message: '请输入有效手机号', trigger: 'blur' }],
-    bankAccount: [{ required: true, pattern: /^\d{16}$/, message: '请输入16位银行卡号', trigger: 'blur' }],
     businessLicense: [{ required: true, message: '请上传营业执照', trigger: 'change' }],
     idCardImage: [{ required: true, message: '请上传身份证', trigger: 'change' }],
   } : {})

@@ -11,7 +11,7 @@
         <div style="margin-left:auto;display:flex;gap:8px">
           <el-button size="small" @click="showRecharge = true">充值</el-button>
           <el-button size="small" @click="showPassword = true">改密</el-button>
-          <el-button size="small" @click="showEdit = true">编辑资料</el-button>
+          <el-button size="small" @click="openEdit">编辑资料</el-button>
         </div>
       </div>
     </el-card>
@@ -139,6 +139,16 @@
         <el-form-item label="邮箱"><el-input v-model="editForm.email" /></el-form-item>
         <el-form-item label="手机号"><el-input v-model="editForm.phone" /></el-form-item>
         <el-form-item label="城市"><el-input v-model="editForm.city" /></el-form-item>
+        <el-form-item label="性别">
+          <el-radio-group v-model="editForm.gender">
+            <el-radio :value="0">未知</el-radio>
+            <el-radio :value="1">男</el-radio>
+            <el-radio :value="2">女</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="银行账号">
+          <el-input v-model="editForm.bankAccount" maxlength="16" show-word-limit placeholder="16位数字" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showEdit = false">取消</el-button>
@@ -172,7 +182,7 @@ const showEdit = ref(false)
 const recharging = ref(false)
 const rechargeAmount = ref(100)
 const pwdForm = ref({ oldPassword: '', newPassword: '' })
-const editForm = ref({ nickname: '', email: '', phone: '', city: '' })
+const editForm = ref({ nickname: '', email: '', phone: '', city: '', gender: 0, bankAccount: '' })
 
 const recordTypes = { 1: '充值', 2: '提现', 3: '支付', 4: '收入', 5: '退款' }
 function recordTypeText(t) { return recordTypes[t] || '未知' }
@@ -259,7 +269,19 @@ async function doChangePassword() {
   }
 }
 
+async function openEdit() {
+  try {
+    const res = await authApi.getInfo()
+    const u = res.data
+    editForm.value = { nickname: u.nickname || '', email: u.email || '', phone: u.phone || '', city: u.city || '', gender: u.gender ?? 0, bankAccount: u.bankAccount || '' }
+  } catch {}
+  showEdit.value = true
+}
+
 async function doUpdateInfo() {
+  if (editForm.value.bankAccount && !/^\d{16}$/.test(editForm.value.bankAccount)) {
+    return ElMessage.warning('银行账号须为16位数字')
+  }
   try {
     await authApi.updateInfo(editForm.value)
     ElMessage.success('资料已更新')

@@ -52,4 +52,7 @@ public class Product {
 
     @TableField(exist = false)
     private String sellerName;
+
+    @TableField(exist = false)
+    private Integer totalSales;
 }

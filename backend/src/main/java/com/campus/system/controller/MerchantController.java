@@ -56,6 +56,25 @@ public class MerchantController {
         return Result.success(list);
     }
 
+    @PutMapping("/admin/{id}/level")
+    public Result<?> setLevel(HttpServletRequest request, @PathVariable Long id,
+                              @RequestBody Map<String, Object> body) {
+        checkAdmin(request);
+        Merchant m = merchantService.getById(id);
+        if (m == null) throw new BusinessException("记录不存在");
+        m.setLevelId(Long.valueOf(body.get("levelId").toString()));
+        merchantService.updateById(m);
+        return Result.success();
+    }
+
+    @GetMapping("/admin/all")
+    public Result<?> all(HttpServletRequest request) {
+        checkAdmin(request);
+        List<Merchant> list = merchantService.list(
+                new LambdaQueryWrapper<Merchant>().eq(Merchant::getAuditStatus, 1));
+        return Result.success(list);
+    }
+
     @PutMapping("/admin/{id}/approve")
     public Result<?> approve(HttpServletRequest request, @PathVariable Long id) {
         checkAdmin(request);

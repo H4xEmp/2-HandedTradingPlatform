@@ -33,6 +33,7 @@
             <div class="attr-item"><span class="attr-label">成色</span><span>{{ product.conditionLevel || '九成新' }}</span></div>
             <div class="attr-item"><span class="attr-label">尺寸</span><span>{{ product.size || '未填写' }}</span></div>
             <div class="attr-item"><span class="attr-label">库存</span><span>{{ product.stock || 1 }} 件</span></div>
+            <div class="attr-item"><span class="attr-label">销量</span><span>{{ product.totalSales || 0 }} 件</span></div>
             <div class="attr-item"><span class="attr-label">浏览量</span><span>{{ product.viewCount || 0 }}</span></div>
           </div>
           <el-divider />
@@ -59,7 +60,12 @@
 
     <!-- 评价区域 -->
     <el-card style="margin-top:24px">
-      <template #header><h3>商品评价 ({{ reviews.length }})</h3></template>
+      <template #header>
+        <div style="display:flex;align-items:center;gap:12px">
+          <h3 style="margin:0">商品评价 ({{ reviews.length }})</h3>
+          <el-rate v-if="avgRating" :model-value="avgRating" disabled show-score size="small" />
+        </div>
+      </template>
       <div v-loading="revLoading">
         <el-empty v-if="!reviews.length" description="暂无评价" />
         <div v-for="r in reviews" :key="r.id" class="review-item">
@@ -77,7 +83,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Picture } from '@element-plus/icons-vue'

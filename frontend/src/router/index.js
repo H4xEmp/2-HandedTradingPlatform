@@ -18,6 +18,7 @@ import Dashboard from '../views/admin/Dashboard.vue'
 import Users from '../views/admin/Users.vue'
 import Products from '../views/admin/Products.vue'
 import Merchants from '../views/admin/Merchants.vue'
+import MerchantLevels from '../views/admin/MerchantLevels.vue'
 
 const routes = [
   { path: '/', component: Home },
@@ -44,6 +45,7 @@ const routes = [
       { path: 'users', component: Users },
       { path: 'products', component: Products },
       { path: 'merchants', component: Merchants },
+      { path: 'merchant-levels', component: MerchantLevels },
     ]
   }
 ]

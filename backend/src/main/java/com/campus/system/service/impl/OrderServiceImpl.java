@@ -90,20 +90,31 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             pointsService.addPoints(buyerId, earnedPoints, 1, "购物奖励");
         }
 
-        // 逐个创建订单（已付款状态）
+        // 逐个创建订单（直接已完成）
         List<Order> orders = new java.util.ArrayList<>();
         for (CartItem item : items) {
             Product p = productService.getById(item.getProductId());
+            BigDecimal orderAmount = p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+
+            // 按商家等级计算手续费并打款给卖家
+            BigDecimal feeRate = merchantService.getFeeRate(p.getSellerId());
+            BigDecimal platformFee = orderAmount.multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal sellerIncome = orderAmount.subtract(platformFee);
+            walletService.income(p.getSellerId(), sellerIncome, null);
+            merchantService.incrementSales(p.getSellerId(), item.getQuantity());
+
             Order order = new Order();
             order.setOrderNo(IdUtil.getSnowflakeNextIdStr());
             order.setBuyerId(buyerId);
             order.setSellerId(p.getSellerId());
             order.setProductId(p.getId());
             order.setQuantity(item.getQuantity());
-            order.setTotalAmount(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-            order.setStatus(1); // 已付款
+            order.setTotalAmount(orderAmount);
+            order.setStatus(3); // 直接已完成
             order.setPayTime(LocalDateTime.now());
-            order.setAutoConfirmDeadline(LocalDateTime.now().plusDays(7));
+            order.setFinishTime(LocalDateTime.now());
+            order.setPlatformFee(platformFee);
+            order.setSellerIncome(sellerIncome);
             save(order);
 
             // 扣库存
@@ -177,11 +188,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             pointsService.addPoints(buyerId, earnedPoints, 1, "购物奖励");
         }
 
+        // 按商家等级计算手续费，直接打款给卖家
+        BigDecimal feeRate = merchantService.getFeeRate(order.getSellerId());
+        BigDecimal platformFee = order.getTotalAmount().multiply(feeRate).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal sellerIncome = order.getTotalAmount().subtract(platformFee);
+        walletService.income(order.getSellerId(), sellerIncome, orderId);
+        merchantService.incrementSales(order.getSellerId(), order.getQuantity());
+
         Order update = new Order();
         update.setId(orderId);
-        update.setStatus(1);
+        update.setStatus(3); // 直接已完成
         update.setPayTime(LocalDateTime.now());
-        update.setAutoConfirmDeadline(LocalDateTime.now().plusDays(7));
+        update.setFinishTime(LocalDateTime.now());
+        update.setPlatformFee(platformFee);
+        update.setSellerIncome(sellerIncome);
         updateById(update);
     }
 
@@ -242,12 +262,17 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException("订单已发货，无法取消");
         }
 
-        // 如果已付款，退款
+        // 已付款：进入退款审核，等商家同意后才退款
         if (order.getStatus() == 1) {
-            walletService.refund(order.getBuyerId(), order.getTotalAmount(), orderId);
+            Order update = new Order();
+            update.setId(orderId);
+            update.setStatus(5);
+            update.setReturnRequestTime(LocalDateTime.now());
+            updateById(update);
+            return;
         }
 
-        // 恢复库存
+        // 未付款：直接取消，恢复库存
         Product product = productService.getById(order.getProductId());
         Product productUpdate = new Product();
         productUpdate.setId(product.getId());
@@ -307,14 +332,26 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (order.getStatus() != 5) throw new BusinessException("订单不在退款审核中");
         if (approve) {
             walletService.refund(order.getBuyerId(), order.getTotalAmount(), orderId);
+            boolean isCancelRefund = order.getFinishTime() == null;
+            if (isCancelRefund) {
+                // 付款后取消：恢复库存，状态改为已取消
+                Product product = productService.getById(order.getProductId());
+                Product productUpdate = new Product();
+                productUpdate.setId(product.getId());
+                productUpdate.setStock(product.getStock() + order.getQuantity());
+                productUpdate.setStatus(1);
+                productService.updateById(productUpdate);
+            }
             Order update = new Order();
             update.setId(orderId);
-            update.setStatus(6);
+            update.setStatus(isCancelRefund ? 4 : 6);
             updateById(update);
         } else {
+            // 拒绝：恢复到取消前的状态
+            boolean isCancelRefund = order.getFinishTime() == null;
             Order update = new Order();
             update.setId(orderId);
-            update.setStatus(3);
+            update.setStatus(isCancelRefund ? 1 : 3);
             updateById(update);
         }
     }
